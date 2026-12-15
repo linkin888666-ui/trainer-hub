@@ -31,7 +31,7 @@
     <!-- 回報地圖 -->
     <section id="tab-map" class="tab">
       <div id="map"></div>
-      <p class="hint">點地圖選擇位置後即可回報。目前回報只存在你自己的瀏覽器（測試版）。</p>
+      <p class="hint" id="mode-hint"></p>
       <ul id="report-list" class="cards"></ul>
     </section>
 
@@ -85,7 +85,10 @@
     <button class="tabbtn" data-tab="about">ℹ️<span>關於</span></button>
   </nav>
 
+  <div id="toast" role="status" aria-live="polite"></div>
+
   <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/supabase/supabase.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

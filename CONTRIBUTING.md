@@ -28,7 +28,7 @@
 1. Fork 這個 repo
 2. 開新分支：`git checkout -b feature/功能名稱`
 3. 本機測試（見 README）
-4. 改了前端檔案記得把 `sw.js` 裡的 `CACHE` 版本號 +1
+4. 新增前端檔案時，記得加進 `sw.js` 的 `SHELL` 清單（離線用）
 5. 發 Pull Request，說明改了什麼
 
 ## 不接受的貢獻
