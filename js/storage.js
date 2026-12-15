@@ -19,7 +19,10 @@ function ensureSession() {
       const { data } = await client.auth.getSession();
       if (data.session) return;
       const { error } = await client.auth.signInAnonymously();
-      if (error) throw error;
+      if (error) {
+        console.error('匿名登入失敗', error);
+        throw new Error('無法建立匿名身分，請確認後台已開啟匿名登入');
+      }
     })().catch(err => { sessionReady = null; throw err; });
   }
   return sessionReady;
@@ -75,10 +78,15 @@ const remote = {
   },
 
   async mine() {
-    await ensureSession();
-    const { data, error } = await client.rpc('my_report_ids');
-    if (error) return new Set();
-    return new Set(data);
+    // 只看回報不需要登入：沒有登入身分時直接回傳空集合，不影響列表顯示
+    try {
+      await ensureSession();
+      const { data, error } = await client.rpc('my_report_ids');
+      if (error) return new Set();
+      return new Set(data);
+    } catch {
+      return new Set();
+    }
   }
 };
 
