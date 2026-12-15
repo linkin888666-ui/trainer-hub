@@ -5,5 +5,5 @@
 //
 // 兩個都留空 = 測試模式：回報只存在自己的瀏覽器。
 
-export const SUPABASE_URL = '';
-export const SUPABASE_KEY = '';
+export const SUPABASE_URL = 'https://kmdvnrsmvdfaljyugywy.supabase.co';
+export const SUPABASE_KEY = 'sb_publishable_zU5Axqa8IwtpdRsbac6RTA_uPro2onU';

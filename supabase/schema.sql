@@ -88,15 +88,21 @@ create policy "delete own reports" on public.reports
   for delete to authenticated using (user_id = auth.uid());
 
 -- 投票：只能用自己的身分投，不能投自己的回報
-create or replace function public.is_own_report(rid uuid)
+-- （輔助函式放在不對外公開的 private schema）
+create schema if not exists private;
+grant usage on schema private to authenticated;
+
+create or replace function private.is_own_report(rid uuid)
 returns boolean language sql security definer set search_path = public stable as $$
   select exists (select 1 from public.reports where id = rid and user_id = auth.uid());
 $$;
+revoke execute on function private.is_own_report(uuid) from public, anon;
+grant execute on function private.is_own_report(uuid) to authenticated;
 
 drop policy if exists "insert own votes" on public.votes;
 create policy "insert own votes" on public.votes
   for insert to authenticated with check (
-    user_id = auth.uid() and not public.is_own_report(report_id)
+    user_id = auth.uid() and not private.is_own_report(report_id)
   );
 
 -- ---------- 隱私：不對外公開回報者身分 ----------
@@ -115,4 +121,9 @@ create or replace function public.my_report_ids()
 returns setof uuid language sql security definer set search_path = public stable as $$
   select id from public.reports where user_id = auth.uid() and expires_at > now();
 $$;
+revoke execute on function public.my_report_ids() from public, anon;
 grant execute on function public.my_report_ids() to authenticated;
+
+-- 觸發器函式不需要讓任何人直接呼叫
+revoke execute on function public.reports_rate_limit() from public, anon, authenticated;
+revoke execute on function public.apply_vote() from public, anon, authenticated;
