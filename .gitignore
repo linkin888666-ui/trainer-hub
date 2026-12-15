@@ -1,0 +1,13 @@
+# 金鑰與環境變數，絕對不要上傳
+.env
+.env.*
+*.key
+
+# 系統與編輯器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 套件
+node_modules/
