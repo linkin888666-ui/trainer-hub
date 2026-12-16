@@ -1,31 +1,9 @@
 // 回報地圖：使用 Leaflet + OpenStreetMap（免費、不需要 API 金鑰）
 import { listReports, addReport, voteReport, removeReport, myReportIds, isOnline } from './storage.js';
+import { KIND_LABEL, KIND_COLOR, escapeHtml, formatLeft, timeAgo, toast } from './common.js';
 
-const KIND_LABEL = { spawn: '寶可夢', raid: '團體戰', quest: '田野任務' };
-const KIND_COLOR = { spawn: '#16a34a', raid: '#dc2626', quest: '#d97706' };
 const DEFAULT_CENTER = [25.0330, 121.5654]; // 預設台北，可依需求修改
 const REFRESH_MS = 30 * 1000;
-
-function escapeHtml(s = '') {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-function minutesLeft(r) {
-  return Math.max(0, Math.round((r.expiresAt - Date.now()) / 60000));
-}
-
-function timeAgo(r) {
-  const m = Math.round((Date.now() - r.createdAt) / 60000);
-  return m < 1 ? '剛剛' : `${m} 分鐘前`;
-}
-
-export function toast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toast._t);
-  toast._t = setTimeout(() => el.classList.remove('show'), 2500);
-}
 
 export function initMap() {
   document.getElementById('mode-hint').textContent = isOnline
@@ -39,7 +17,9 @@ export function initMap() {
   }).addTo(map);
 
   // 嘗試定位到使用者附近（只用來移動地圖，不會上傳）
-  map.locate({ setView: true, maxZoom: 16 });
+  let focused = false;
+  map.locate();
+  map.on('locationfound', e => { if (!focused) map.setView(e.latlng, 16); });
 
   const layer = L.layerGroup().addTo(map);
   const list = document.getElementById('report-list');
@@ -62,7 +42,7 @@ export function initMap() {
       reports.forEach(r => {
         L.circleMarker([r.lat, r.lng], {
           radius: 10, color: KIND_COLOR[r.kind], fillOpacity: 0.7
-        }).bindPopup(`<b>${escapeHtml(r.title)}</b><br>${KIND_LABEL[r.kind]}・剩 ${minutesLeft(r)} 分鐘`).addTo(layer);
+        }).bindPopup(`<b>${escapeHtml(r.title)}</b><br>${KIND_LABEL[r.kind]}・${formatLeft(r)}`).addTo(layer);
       });
 
       list.innerHTML = reports.length ? reports
@@ -71,7 +51,7 @@ export function initMap() {
           <li class="card">
             <h3><span class="badge ${r.kind}">${KIND_LABEL[r.kind]}</span>${escapeHtml(r.title)}</h3>
             ${r.note ? `<p>${escapeHtml(r.note)}</p>` : ''}
-            <p class="meta">${timeAgo(r)}・剩 ${minutesLeft(r)} 分鐘・👍 ${r.confirms}</p>
+            <p class="meta">${timeAgo(r)}・${formatLeft(r)}・👍 ${r.confirms}</p>
             <div class="row">
               <button data-id="${r.id}" data-action="locate">📍 位置</button>
               ${mine.has(r.id)
@@ -154,5 +134,14 @@ export function initMap() {
   render();
   setInterval(() => { if (!document.hidden) render(); }, REFRESH_MS);
 
-  return { invalidate: () => map.invalidateSize() };
+  return {
+    invalidate: () => map.invalidateSize(),
+    focus: (lat, lng) => {
+      focused = true;
+      map.invalidateSize();
+      map.setView([lat, lng], 17);
+      L.circleMarker([lat, lng], { radius: 18, color: '#2563eb', fill: false, weight: 3 })
+        .addTo(map).bindPopup('搜尋結果的位置').openPopup();
+    }
+  };
 }

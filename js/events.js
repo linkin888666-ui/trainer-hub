@@ -53,10 +53,10 @@ export async function initEvents() {
       </li>`).join('');
   };
 
-  document.querySelectorAll('.chip').forEach(chip => {
+  document.querySelectorAll('#tab-events .chip').forEach(chip => {
     chip.addEventListener('click', () => {
       filter = chip.dataset.filter;
-      document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === chip));
+      document.querySelectorAll('#tab-events .chip').forEach(c => c.classList.toggle('active', c === chip));
       render();
     });
   });

@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2563eb">
   <title>訓練家情報站 TrainerHub</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -17,15 +17,44 @@
   </header>
 
   <main>
-    <!-- 活動情報 -->
-    <section id="tab-events" class="tab active">
-      <div class="filters">
-        <button class="chip active" data-filter="all">全部</button>
-        <button class="chip" data-filter="ongoing">進行中</button>
-        <button class="chip" data-filter="upcoming">即將開始</button>
+    <!-- 搜尋 -->
+    <section id="tab-search" class="tab active">
+      <div class="filters scroll" id="kind-tabs">
+        <button class="chip active" data-kind="">全部</button>
+        <button class="chip" data-kind="spawn">寶可夢</button>
+        <button class="chip" data-kind="raid">團體戰</button>
+        <button class="chip" data-kind="quest">田野任務</button>
+        <button class="chip" data-kind="rocket">火箭隊</button>
       </div>
-      <ul id="event-list" class="cards"></ul>
-      <p class="hint">活動資料在 <code>data/events.json</code>，歡迎發 Pull Request 補充或更正。</p>
+      <form id="search-form" class="card search-form" autocomplete="off">
+        <input name="q" type="search" maxlength="40" placeholder="搜尋寶可夢、頭目、任務獎勵…">
+        <div class="form-row">
+          <label>範圍
+            <select name="radius">
+              <option value="0">全部</option>
+              <option value="1">1 公里內</option>
+              <option value="3">3 公里內</option>
+              <option value="10">10 公里內</option>
+              <option value="30">30 公里內</option>
+            </select>
+          </label>
+          <label>排序
+            <select name="sort">
+              <option value="time">剩餘時間</option>
+              <option value="distance">距離</option>
+              <option value="newest">最新回報</option>
+              <option value="confirms">最多人確認</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <button type="button" id="locate-btn" class="ghost">📍 使用我的位置</button>
+          <button type="button" id="save-feed-btn" class="ghost">⭐ 存成 Feed</button>
+        </div>
+      </form>
+      <p class="meta" id="search-summary"></p>
+      <ul id="search-results" class="cards"></ul>
+      <p class="hint">資料全部來自玩家回報，不讀取遊戲伺服器，因此沒有 IV、CP 等數值。看到了就回報，讓大家一起受惠！</p>
     </section>
 
     <!-- 回報地圖 -->
@@ -35,11 +64,31 @@
       <ul id="report-list" class="cards"></ul>
     </section>
 
+    <!-- Feeds -->
+    <section id="tab-feeds" class="tab">
+      <p class="meta">常用搜尋一鍵打開，數量每分鐘自動更新。</p>
+      <h2 class="section-title">推薦 Feeds</h2>
+      <ul id="preset-feeds" class="cards"></ul>
+      <h2 class="section-title">我的 Feeds</h2>
+      <ul id="my-feeds" class="cards"></ul>
+    </section>
+
+    <!-- 活動情報 -->
+    <section id="tab-events" class="tab">
+      <div class="filters">
+        <button class="chip active" data-filter="all">全部</button>
+        <button class="chip" data-filter="ongoing">進行中</button>
+        <button class="chip" data-filter="upcoming">即將開始</button>
+      </div>
+      <ul id="event-list" class="cards"></ul>
+      <p class="hint">活動資料在 <code>data/events.json</code>，歡迎發 Pull Request 補充或更正。</p>
+    </section>
+
     <!-- 關於 -->
     <section id="tab-about" class="tab">
       <div class="card">
         <h2>關於本站</h2>
-        <p>由玩家社群共同維護的開源情報工具：活動整理、玩家回報、約團。</p>
+        <p>由玩家社群共同維護的開源中文情報工具：搜尋、回報地圖、Feeds、活動整理。</p>
         <p>本站只使用玩家自行回報與公開資訊，<strong>不讀取遊戲伺服器資料，也不支援任何定位偽造工具</strong>。</p>
         <p class="small">本專案為非官方粉絲作品，與 Niantic、The Pokémon Company、任天堂無任何關聯。</p>
         <p><a href="https://github.com/linkin888666-ui/trainer-hub" target="_blank" rel="noopener">GitHub 原始碼</a></p>
@@ -56,10 +105,11 @@
           <option value="spawn">稀有寶可夢出沒</option>
           <option value="raid">團體戰</option>
           <option value="quest">田野任務</option>
+          <option value="rocket">火箭隊</option>
         </select>
       </label>
       <label>內容
-        <input name="title" required maxlength="40" placeholder="例如：幸福蛋、五星團體戰">
+        <input name="title" required maxlength="40" placeholder="例如：幸福蛋、五星團體戰、火箭隊幹部">
       </label>
       <label>備註
         <input name="note" maxlength="80" placeholder="例如：公園入口噴水池旁">
@@ -69,7 +119,7 @@
           <option value="15">15 分鐘</option>
           <option value="30" selected>30 分鐘</option>
           <option value="60">1 小時</option>
-          <option value="1440">今天內（任務）</option>
+          <option value="720">12 小時（任務）</option>
         </select>
       </label>
       <div class="actions">
@@ -80,8 +130,10 @@
   </dialog>
 
   <nav class="tabbar">
-    <button class="tabbtn active" data-tab="events">📅<span>活動</span></button>
-    <button class="tabbtn" data-tab="map">🗺️<span>回報地圖</span></button>
+    <button class="tabbtn active" data-tab="search">🔍<span>搜尋</span></button>
+    <button class="tabbtn" data-tab="map">🗺️<span>地圖</span></button>
+    <button class="tabbtn" data-tab="feeds">⭐<span>Feeds</span></button>
+    <button class="tabbtn" data-tab="events">📅<span>活動</span></button>
     <button class="tabbtn" data-tab="about">ℹ️<span>關於</span></button>
   </nav>
 

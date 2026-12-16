@@ -10,6 +10,8 @@ const SHELL = [
   'js/map.js',
   'js/storage.js',
   'js/config.js',
+  'js/common.js',
+  'js/search.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'vendor/leaflet/leaflet.js',

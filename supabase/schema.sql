@@ -7,7 +7,7 @@
 -- ---------- 回報 ----------
 create table if not exists public.reports (
   id          uuid primary key default gen_random_uuid(),
-  kind        text not null check (kind in ('spawn', 'raid', 'quest')),
+  kind        text not null,
   title       text not null check (char_length(title) between 1 and 40),
   note        text not null default '' check (char_length(note) <= 80),
   lat         double precision not null check (lat between -90 and 90),
@@ -20,6 +20,12 @@ create table if not exists public.reports (
   check (expires_at > created_at and expires_at <= created_at + interval '1 day')
 );
 
+-- 回報類型：寶可夢出沒、團體戰、田野任務、火箭隊
+alter table public.reports drop constraint if exists reports_kind_check;
+alter table public.reports add constraint reports_kind_check
+  check (kind in ('spawn', 'raid', 'quest', 'rocket'));
+
+create index if not exists reports_kind_idx  on public.reports (kind, expires_at);
 create index if not exists reports_alive_idx on public.reports (expires_at);
 create index if not exists reports_geo_idx   on public.reports (lat, lng);
 create index if not exists reports_user_idx  on public.reports (user_id, created_at);

@@ -54,6 +54,19 @@ const remote = {
     return data.map(normalize);
   },
 
+  async search({ kind, q } = {}) {
+    let query = client.from('reports').select(COLUMNS)
+      .gt('expires_at', new Date().toISOString())
+      .lt('flags', 3)
+      .order('expires_at', { ascending: true })
+      .limit(500);
+    if (kind) query = query.eq('kind', kind);
+    if (q) query = query.ilike('title', `%${q.replace(/[\\%_]/g, c => '\\' + c)}%`);
+    const { data, error } = await query;
+    if (error) throw error;
+    return data.map(normalize);
+  },
+
   async add({ kind, title, note, lat, lng, ttlMinutes }) {
     await ensureSession();
     const expires_at = new Date(Date.now() + ttlMinutes * 60000).toISOString();
@@ -102,6 +115,10 @@ const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 無痕模式可能無法寫入 */ } };
 
 const local = {
+  async search({ kind, q } = {}) {
+    const all = await local.list();
+    return all.filter(r => (!kind || r.kind === kind) && (!q || r.title.toLowerCase().includes(q.toLowerCase())));
+  },
   async list() {
     const alive = read(KEY, []).filter(r => r.expiresAt > Date.now() && r.flags < 3);
     write(KEY, alive);
@@ -134,6 +151,8 @@ const backend = online ? remote : local;
 
 /** 取得未過期的回報；bounds = { north, south, east, west }（線上模式用來只抓地圖範圍內的） */
 export const listReports = bounds => backend.list(bounds);
+/** 搜尋所有未過期回報：kind = 類型，q = 名稱關鍵字 */
+export const searchReports = opts => backend.search(opts);
 export const addReport = data => backend.add(data);
 /** type: 'confirm'（還在）或 'flag'（不實）。被檢舉 3 次自動隱藏 */
 export const voteReport = (id, type) => backend.vote(id, type);
