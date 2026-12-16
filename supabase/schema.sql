@@ -133,3 +133,10 @@ grant execute on function public.my_report_ids() to authenticated;
 -- 觸發器函式不需要讓任何人直接呼叫
 revoke execute on function public.reports_rate_limit() from public, anon, authenticated;
 revoke execute on function public.apply_vote() from public, anon, authenticated;
+
+-- =========================================================
+-- 提醒（推播）— 詳細內容見 Supabase migration「alerts_push」
+-- 推播伺服器程式在 supabase/functions/alerts/index.ts
+-- 需要：pg_net 擴充、private.settings、public.alert_subscriptions、
+--       新回報觸發器 private.notify_new_report()
+-- =========================================================

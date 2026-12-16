@@ -83,3 +83,7 @@ a { color: var(--link); }
 .link-btn { background: none; border: 0; color: var(--muted); font-size: .8rem; padding: 6px 0 0; cursor: pointer; }
 .tabbar { padding-bottom: env(safe-area-inset-bottom); }
 body { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+.feed-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.bell { border: 1px solid var(--border); background: transparent; color: var(--text); border-radius: 999px; padding: 5px 12px; font-size: .85rem; cursor: pointer; }
+.bell.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+.link-btn { padding: 0; }

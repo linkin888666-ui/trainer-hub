@@ -149,6 +149,38 @@ const local = {
 
 const backend = online ? remote : local;
 
+// ---------- 提醒訂閱（只有線上模式） ----------
+export async function saveAlert(sub) {
+  if (!client) throw new Error('測試模式不支援提醒');
+  await ensureSession();
+  // 同名提醒先刪掉再新增，等於更新
+  await client.from('alert_subscriptions').delete().eq('endpoint', sub.endpoint).eq('name', sub.name);
+  const { error } = await client.from('alert_subscriptions').insert(sub);
+  if (error) {
+    if (/最多 10 個/.test(error.message)) throw new Error('提醒最多 10 個');
+    throw new Error('開啟提醒失敗，請稍後再試');
+  }
+}
+
+export async function deleteAlert(endpoint, name) {
+  if (!client) return;
+  await ensureSession();
+  await client.from('alert_subscriptions').delete().eq('endpoint', endpoint).eq('name', name);
+}
+
+export async function listAlertNames(endpoint) {
+  if (!client || !endpoint) return new Set();
+  try {
+    await ensureSession();
+    const { data } = await client.from('alert_subscriptions').select('name').eq('endpoint', endpoint);
+    return new Set((data || []).map(r => r.name));
+  } catch {
+    return new Set();
+  }
+}
+
+export const functionsUrl = online ? `${SUPABASE_URL}/functions/v1` : '';
+
 /** 取得未過期的回報；bounds = { north, south, east, west }（線上模式用來只抓地圖範圍內的） */
 export const listReports = bounds => backend.list(bounds);
 /** 搜尋所有未過期回報：kind = 類型，q = 名稱關鍵字 */

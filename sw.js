@@ -12,6 +12,7 @@ const SHELL = [
   'js/config.js',
   'js/common.js',
   'js/search.js',
+  'js/alerts.js',
   'manifest.webmanifest',
   'icons/icon.svg',
   'vendor/leaflet/leaflet.js',
@@ -45,4 +46,29 @@ self.addEventListener('fetch', e => {
       })
       .catch(() => caches.match(e.request))
   );
+});
+
+// ---------- 推播提醒 ----------
+self.addEventListener('push', e => {
+  let data = {};
+  try { data = e.data ? e.data.json() : {}; } catch { data = { title: '訓練家情報站', body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(data.title || '訓練家情報站：新回報', {
+    body: data.body || '',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    tag: data.tag,
+    data: { url: data.url || './' }
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = e.notification.data && e.notification.data.url || './';
+  e.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const w of wins) {
+      if ('focus' in w) { await w.navigate(url).catch(() => {}); return w.focus(); }
+    }
+    return self.clients.openWindow(url);
+  })());
 });

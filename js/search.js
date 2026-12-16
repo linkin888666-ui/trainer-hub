@@ -1,5 +1,6 @@
 // 搜尋頁與 Feeds
 import { searchReports } from './storage.js';
+import { enableAlert, disableAlert, enabledAlertNames, alertsUnavailableReason } from './alerts.js';
 import {
   KIND_LABEL, escapeHtml, formatLeft, timeAgo, distanceKm, formatDistance,
   navigateUrl, toast, getMyPosition, requestMyPosition
@@ -155,6 +156,7 @@ function saveFeeds(list) {
 }
 
 let renderFeeds = () => {};
+let alertNames = new Set();
 
 function initFeeds(openFeed) {
   const presetEl = document.getElementById('preset-feeds');
@@ -171,7 +173,12 @@ function initFeeds(openFeed) {
         </div>
         <span class="feed-count" data-count>…</span>
       </div>
-      ${mine ? '<button class="link-btn" data-action="delete">刪除</button>' : ''}
+      <div class="feed-actions">
+        <button class="bell ${alertNames.has(f.name.slice(0, 20)) ? 'on' : ''}" data-action="alert">
+          ${alertNames.has(f.name.slice(0, 20)) ? '🔔 提醒中' : '🔕 開啟提醒'}
+        </button>
+        ${mine ? '<button class="link-btn" data-action="delete">刪除</button>' : ''}
+      </div>
     </li>`;
 
   async function updateCounts(el, feeds) {
@@ -186,6 +193,12 @@ function initFeeds(openFeed) {
       }
     }));
   }
+
+  const note = document.getElementById('alerts-note');
+  const reason = alertsUnavailableReason();
+  note.textContent = reason
+    ? `🔔 ${reason}。`
+    : '🔔 開啟提醒後，有符合條件的新回報就會推播通知你（自己的回報不會通知自己）。';
 
   renderFeeds = () => {
     presetEl.innerHTML = PRESET_FEEDS.map((f, i) => feedCard(f, i, false)).join('');
@@ -203,7 +216,23 @@ function initFeeds(openFeed) {
     const mine = Boolean(card.dataset.mine);
     const list = mine ? loadFeeds() : PRESET_FEEDS;
     const feed = list[Number(card.dataset.index)];
+    const bell = e.target.closest('[data-action="alert"]');
+    if (bell) {
+      const name = feed.name.slice(0, 20);
+      const on = alertNames.has(name);
+      bell.disabled = true;
+      bell.textContent = '處理中…';
+      (on ? disableAlert(feed) : enableAlert(feed))
+        .then(() => {
+          on ? alertNames.delete(name) : alertNames.add(name);
+          toast(on ? '已關閉提醒' : '已開啟提醒，有新回報會通知你');
+        })
+        .catch(err => toast(err.message))
+        .finally(renderFeeds);
+      return;
+    }
     if (e.target.closest('[data-action="delete"]')) {
+      if (alertNames.has(feed.name.slice(0, 20))) disableAlert(feed).catch(() => {});
       list.splice(Number(card.dataset.index), 1);
       saveFeeds(list);
       renderFeeds();
@@ -220,6 +249,7 @@ function initFeeds(openFeed) {
   mineEl.addEventListener('click', onClick);
 
   renderFeeds();
+  enabledAlertNames().then(names => { alertNames = names; renderFeeds(); });
   setInterval(() => {
     if (!document.hidden && document.getElementById('tab-feeds').classList.contains('active')) renderFeeds();
   }, REFRESH_MS);

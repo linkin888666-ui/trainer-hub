@@ -7,6 +7,9 @@
   <title>訓練家情報站 TrainerHub</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="情報站">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -67,6 +70,7 @@
     <!-- Feeds -->
     <section id="tab-feeds" class="tab">
       <p class="meta">常用搜尋一鍵打開，數量每分鐘自動更新。</p>
+      <p class="card small" id="alerts-note"></p>
       <h2 class="section-title">推薦 Feeds</h2>
       <ul id="preset-feeds" class="cards"></ul>
       <h2 class="section-title">我的 Feeds</h2>

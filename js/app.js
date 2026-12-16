@@ -31,6 +31,13 @@ window.addEventListener('show-on-map', e => {
 initSearch();
 initEvents();
 
+// 從通知點進來：?tab=search&kind=raid
+const params = new URLSearchParams(location.search);
+const startKind = params.get('kind');
+if (startKind) document.querySelector(`#kind-tabs .chip[data-kind="${CSS.escape(startKind)}"]`)?.click();
+const startTab = params.get('tab');
+if (startTab && document.getElementById(`tab-${startTab}`)) showTab(startTab);
+
 // 註冊 Service Worker（離線可用、可加到主畫面）
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(err => console.warn('SW 註冊失敗', err));
